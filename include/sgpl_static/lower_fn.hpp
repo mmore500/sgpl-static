@@ -156,6 +156,11 @@ extern const unsigned char sgpl_enabled[SGPL_STATIC_PROGRAM_SIZE];
   if (core.global_jumped) { \
     target = gmatch(core.jump_tag, core.jump_jt); goto global_jump; \
   } \
-  if (core.index_jumped) { target = core.jump_index; goto index_jump; }
+  if (core.index_jumped) { \
+    /* sgpl advances the program counter modulo the program size after the */ \
+    /* jump, so a target at or past the end wraps */ \
+    target = static_cast<int>(core.jump_index % SGPL_STATIC_PROGRAM_SIZE); \
+    goto index_jump; \
+  }
 
 #endif  // #ifndef SGPL_STATIC_LOWER_FN_HPP_INCLUDE

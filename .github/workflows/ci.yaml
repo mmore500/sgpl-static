@@ -45,6 +45,15 @@ jobs:
           project: https://github.com/anyaevostinar/SymbulationEmp@08a4cd4beddb52438fe77de749c7d2ff2b085e91
           peripheral: peripherals/symbulation/main-as-of-2026-11-14.hpp
           cxxflags: -Isource -Isignalgp-lite/include -IEmpirical/include -std=c++20 -DUIT_VENDORIZE_EMP -DTAG_NUM_BITS=32
+        # ends in an always-taken jump with no matching anchor, which
+        # Symbulation sends to the program size (one past the end)
+        - name: symbulation jump past end
+          harness: symbulation
+          program: tests/data/symbulation-jump-past-end
+          key: value0
+          project: https://github.com/anyaevostinar/SymbulationEmp@08a4cd4beddb52438fe77de749c7d2ff2b085e91
+          peripheral: peripherals/symbulation/main-as-of-2026-11-14.hpp
+          cxxflags: -Isource -Isignalgp-lite/include -IEmpirical/include -std=c++20 -DUIT_VENDORIZE_EMP -DTAG_NUM_BITS=32
     steps:
     - uses: actions/checkout@v4
     - name: Build image
