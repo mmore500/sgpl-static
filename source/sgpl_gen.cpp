@@ -113,8 +113,12 @@ struct Generator {
 #ifdef SGPL_STATIC_JUMP_DESTS
     jump_dest = sgpl_static::jump_dests(prog);
     if (jump_dest.size() != prog.size()) { die("jump_dests: wrong length"); }
-    if (std::any_of(jump_dest.begin(), jump_dest.end(), [this](const int d) { return d >= N; })) {
-      die("jump_dests: out of range");
+    // A destination at or past the end is allowed: sgpl advances the program
+    // counter modulo the program size after the jump, so it wraps (e.g.,
+    // Symbulation's no-match fallback, pos + 1, for a jump at the last
+    // position). -1 marks a position that is not a jump.
+    if (std::any_of(jump_dest.begin(), jump_dest.end(), [](const int d) { return d < -1; })) {
+      die("jump_dests: negative");
     }
 #else
     // not announced: an indexed jump may go anywhere
@@ -228,11 +232,14 @@ static void f_flat(int target, FPARAMS) {
     // a global jump lands just past the anchor
     out += "  goto L0;\nglobal_jump: switch (target) {\n";
     for (const int g : anchors) { out += fmt("  case %d: goto L%d;\n", g, (g + 1) % N); }
-    // an indexed jump resumes just past its target
+    // an indexed jump resumes just past its target (FLAT_STEP has already
+    // wrapped the target into the program, as sgpl's advance does)
     out += "  default: return;\n  }\nindex_jump: switch (target) {\n";
-    for (const int d : std::set<int>(jump_dest.begin(), jump_dest.end())) {
-      if (d >= 0) { out += fmt("  case %d: goto L%d;\n", d, (d + 1) % N); }
+    std::set<int> wrapped;
+    for (const int d : jump_dest) {
+      if (d >= 0) { wrapped.insert(d % N); }
     }
+    for (const int d : wrapped) { out += fmt("  case %d: goto L%d;\n", d, (d + 1) % N); }
     return out + R"(  default: sgpl_static_bad_jump(target);
   }
 }
